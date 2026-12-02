@@ -1,0 +1,16 @@
+# Logs
+logs/
+*.log
+
+# Archivos temporales
+*.tmp
+*.temp
+Thumbs.db
+
+# Configuración personal
+.vscode/
+*.user
+
+# Archivos de sistema
+desktop.ini
+.DS_Store
