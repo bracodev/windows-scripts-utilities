@@ -1,55 +1,55 @@
 # 🪟 Windows Scripts Utilities
 
-  ### Herramientas de mantenimiento y limpieza para Windows con un solo clic
+### Windows Maintenance and Cleanup Tools - One Click Away
 
-  ![Version](https://img.shields.io/badge/version-2.2-blue)
-  ![PowerShell](https://img.shields.io/badge/powershell-5.1+-brightgreen)
-  ![Windows](https://img.shields.io/badge/windows-10%7C11-0078d4)
-  ![License](https://img.shields.io/badge/license-MIT-green)
-  ![Platform](https://img.shields.io/badge/platform-Windows-lightgray)
+![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![PowerShell](https://img.shields.io/badge/powershell-5.1+-brightgreen)
+![Windows](https://img.shields.io/badge/windows-10%7C11-0078d4)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Platform](https://img.shields.io/badge/platform-Windows-lightgray)
 
 </div>
 
 ---
 
-## 📋 Tabla de Contenidos
+## 📋 Table of Contents
 
-- [Características](#-características)
-- [Instalación](#-instalación)
-- [Uso](#-uso)
-- [Utilidades Disponibles](#-utilidades-disponibles)
-- [Descripción Detallada](#-descripción-detallada)
-- [Requisitos](#-requisitos)
-- [Estructura de Archivos](#-estructura-de-archivos)
-- [Sistema de Logs](#-sistema-de-logs)
-- [Solución de Problemas](#-solución-de-problemas)
-- [Contribuir](#-contribuir)
-
----
-
-## ✨ Características
-
-- ✅ **Un solo clic:** Ejecuta con `runme.bat`, sin complicaciones técnicas
-- ✅ **Menú interactivo:** Fácil de usar, con opciones numeradas y colores
-- ✅ **8 utilidades integradas:** Limpieza, red, memoria y más
-- ✅ **Modo simulación:** Ve qué se borraría antes de hacerlo
-- ✅ **Logs automáticos:** Registro de actividades en el escritorio
-- ✅ **Portátil:** No requiere instalación
-- ✅ **Seguro:** Pide confirmación antes de borrar archivos importantes
-- ✅ **Verificación de permisos:** Detecta si tienes privilegios de administrador
+- [Features](#-features)
+- [Installation](#-installation)
+- [Usage](#-usage)
+- [Available Utilities](#-available-utilities)
+- [Detailed Description](#-detailed-description)
+- [Requirements](#-requirements)
+- [File Structure](#-file-structure)
+- [Logging System](#-logging-system)
+- [Troubleshooting](#-troubleshooting)
+- [Contributing](#-contributing)
 
 ---
 
-## ⚙️ Instalación
+## ✨ Features
 
-### Opción 1: Descarga directa (Recomendada)
+- ✅ **One click:** Run with `runme.bat`, no technical hassle
+- ✅ **Interactive menu:** Easy to use, with numbered options and colors
+- ✅ **8 built-in utilities:** Cleanup, network, memory and more
+- ✅ **Simulation mode:** See what would be deleted before doing it
+- ✅ **Automatic logs:** Activity logging to desktop
+- ✅ **Portable:** No installation required
+- ✅ **Safe:** Prompts confirmation before deleting important files
+- ✅ **Permission check:** Detects if you have administrator privileges
 
-1. Descarga la última versión desde **Releases**
-2. Extrae el archivo ZIP en cualquier carpeta (Ej: `C:\MisUtilidades`)
-3. Haz doble clic en **`runme.bat`**
-4. ¡Listo!
+---
 
-### Opción 2: Clonar el repositorio
+## ⚙️ Installation
+
+### Option 1: Direct Download (Recommended)
+
+1. Download the latest version from **Releases**
+2. Extract the ZIP file to any folder (e.g., `C:\MyUtilities`)
+3. Double-click **`runme.bat`**
+4. Done!
+
+### Option 2: Clone the Repository
 
 ```bash
 git clone https://github.com/bracodev/windows-scripts-utilities
@@ -58,164 +58,164 @@ cd windows-scripts-utilities/src
 
 ---
 
-## 🚀 Uso
+## 🚀 Usage
 
-### Para usuarios normales:
+### For regular users:
 
-1. Navega a la carpeta donde extrajiste los archivos
-2. Haz doble clic en **`runme.bat`**
-3. Escribe el número de la opción deseada en el menú y presiona **Enter**
+1. Navigate to the folder where you extracted the files
+2. Double-click **`runme.bat`**
+3. Enter the number of the desired option and press **Enter**
 
-### Para ejecutar como Administrador (Recomendado):
+### To run as Administrator (Recommended):
 
-1. Botón derecho en `runme.bat`
-2. Selecciona **"Ejecutar como administrador"**
-3. Confirma el mensaje de Control de Cuentas (UAC)
+1. Right-click on `runme.bat`
+2. Select **"Run as administrator"**
+3. Confirm the User Account Control (UAC) message
 
-> **Nota:** El script indica en el menú si se está ejecutando con privilegios de administrador.
-
----
-
-## 🛠️ Utilidades Disponibles
-
-| # | Utilidad | Estado | Descripción |
-|---|----------|:------:|-------------|
-| 1 | 🌐 **Limpiar Caché DNS** | ✅ | Ejecuta `ipconfig /flushdns` y muestra DNS actual |
-| 2 | 🧹 **Limpieza Rápida** | ✅ | Temp, Prefetch y Papelera con reporte de espacio |
-| 3 | 🔍 **Limpieza Profunda** | ✅ | Analiza y limpia ubicaciones adicionales del sistema |
-| 4 | 🌐 **Caché Navegadores** | ✅ | Chrome, Edge y Firefox (detección automática) |
-| 5 | 🗑️ **Otros Windows** | ✅ | Minidumps, archivos de error y reportes WER |
-| 6 | 💾 **Analizador de Disco** | ✅ | Top 10 carpetas por tamaño en cada unidad |
-| 7 | 🔄 **Renovar IP** | ✅ | Libera y renueva dirección IP con verificación |
-| 8 | 🧠 **Liberar RAM** | ✅ | Vacía caché de memoria con reporte antes/después |
+> **Note:** The script indicates in the menu if it's running with administrator privileges.
 
 ---
 
-## 📝 Descripción Detallada
+## 🛠️ Available Utilities
 
-### 1. Limpiar Caché DNS
-
-Limpia la caché del sistema de nombres de dominio. Útil si no puedes acceder a un sitio web o hay errores de servidor DNS.
-- Muestra la configuración DNS actual antes de limpiar
-
-### 2. Limpieza Rápida
-
-Elimina archivos de `%TEMP%`, temporales de Windows, caché de carga de programas (`Prefetch`) y vacía la papelera.
-- **Requiere Administrador**
-- Muestra espacio liberado en MB
-
-### 3. Limpieza Profunda
-
-Análisis avanzado de ubicaciones de sistema adicionales, incluyendo caché de Internet Explorer y miniaturas.
-- **Requiere Administrador**
-- Analiza antes de limpiar
-
-### 4. Limpiar Caché de Navegadores
-
-Soporta Chrome, Edge y Firefox con detección automática de instalación.
-- **Requiere Administrador**
-- Respeta contraseñas y configuraciones guardadas
-- Muestra espacio liberado por navegador
-
-### 5. Limpiar Otros Elementos de Windows
-
-Elimina archivos de error (Minidumps) y reportes WER.
-- **Requiere Administrador**
-
-### 6. Analizar Espacio en Disco
-
-Permite seleccionar cualquier unidad y muestra el **Top 10** de carpetas que más ocupan.
-- No requiere administrador
-
-### 7. Renovar IP
-
-Libera la IP actual (`ipconfig /release`), solicita una nueva (`ipconfig /renew`) y verifica la conectividad.
-- **Requiere Administrador**
-- Muestra IP antes y después
-
-### 8. Liberar RAM
-
-Vacía la caché de memoria sin cerrar programas activos, mostrando el estado antes y después del proceso.
-- Muestra memoria liberada en GB
+| # | Utility | Status | Description |
+|---|---------|:------:|-------------|
+| 1 | 🌐 **Clear DNS Cache** | ✅ | Runs `ipconfig /flushdns` and shows current DNS |
+| 2 | 🧹 **Quick Cleanup** | ✅ | Temp, Prefetch and Recycle Bin with space report |
+| 3 | 🔍 **Deep Cleanup** | ✅ | Analyzes and cleans additional system locations |
+| 4 | 🌐 **Browser Cache** | ✅ | Chrome, Edge and Firefox (automatic detection) |
+| 5 | 🗑️ **Other Windows** | ✅ | Minidumps, error files and WER reports |
+| 6 | 💾 **Disk Analyzer** | ✅ | Top 10 largest folders on each drive |
+| 7 | 🔄 **Renew IP** | ✅ | Releases and renews IP address with verification |
+| 8 | 🧠 **Free RAM** | ✅ | Clears memory cache with before/after report |
 
 ---
 
-## 🔐 Requisitos
+## 📝 Detailed Description
 
-| Requisito | Versión Mínima |
-|-----------|----------------|
-| Sistema Operativo | Windows 10 / 11 |
+### 1. Clear DNS Cache
+
+Clears the domain name system cache. Useful if you can't access a website or there are DNS server errors.
+- Shows current DNS configuration before clearing
+
+### 2. Quick Cleanup
+
+Deletes files from `%TEMP%`, Windows temporaries, program load cache (`Prefetch`) and empties the recycle bin.
+- **Requires Administrator**
+- Shows freed space in MB
+
+### 3. Deep Cleanup
+
+Advanced analysis of additional system locations, including Internet Explorer cache and thumbnails.
+- **Requires Administrator**
+- Analyzes before cleaning
+
+### 4. Clear Browser Cache
+
+Supports Chrome, Edge and Firefox with automatic installation detection.
+- **Requires Administrator**
+- Respects saved passwords and settings
+- Shows freed space per browser
+
+### 5. Clear Other Windows Items
+
+Deletes error files (Minidumps) and WER reports.
+- **Requires Administrator**
+
+### 6. Analyze Disk Space
+
+Allows you to select any drive and shows the **Top 10** largest folders.
+- No administrator required
+
+### 7. Renew IP
+
+Releases current IP (`ipconfig /release`), requests a new one (`ipconfig /renew`) and verifies connectivity.
+- **Requires Administrator**
+- Shows IP before and after
+
+### 8. Free RAM
+
+Clears memory cache without closing active programs, showing the state before and after the process.
+- Shows freed memory in GB
+
+---
+
+## 🔐 Requirements
+
+| Requirement | Minimum Version |
+|-------------|-----------------|
+| Operating System | Windows 10 / 11 |
 | PowerShell | 5.1+ |
-| Privilegios | Administrador (para algunas funciones) |
+| Privileges | Administrator (for some functions) |
 
 ---
 
-## 📁 Estructura de Archivos
+## 📁 File Structure
 
 ```
 windows-scripts-utilities/
-├── README.md              # Este archivo
-├── AGENTS.md              # Guía para agentes IA
+├── README.md              # This file
+├── AGENTS.md              # AI agents guide
 ├── src/
-│   ├── utilities.ps1      # Script principal de PowerShell
-│   └── runme.bat          # Launcher para usuarios
-├── logs/                  # (Creado automáticamente)
+│   ├── utilities.ps1      # Main PowerShell script
+│   └── runme.bat          # Launcher for users
+├── logs/                  # (Created automatically)
 └── docs/
 ```
 
 ---
 
-## 📊 Sistema de Logs
+## 📊 Logging System
 
-Los registros se guardan automáticamente en:
+Logs are automatically saved to:
 ```
-C:\Users\[TU_USUARIO]\Desktop\Logs_Limpieza\limpieza_YYYY-MM-DD.log
+C:\Users\[YOUR_USER]\Desktop\Logs_Limpieza\limpieza_YYYY-MM-DD.log
 ```
 
-Formato de cada entrada:
+Each entry format:
 ```
-[2024-01-15 14:30:45] [INFO] Cache DNS limpiada
-[2024-01-15 14:32:10] [INFO] Limpieza rapida completada - 250 MB liberados
+[2024-01-15 14:30:45] [INFO] DNS cache cleared
+[2024-01-15 14:32:10] [INFO] Quick cleanup completed - 250 MB freed
 ```
 
 ---
 
-## ❓ Solución de Problemas
+## ❓ Troubleshooting
 
-### Error "No se puede ejecutar el script"
+### Error "Cannot execute script"
 
-Ejecuta en PowerShell (como admin):
+Run in PowerShell (as admin):
 ```powershell
 Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 ```
 
-### Las funciones no borran archivos
+### Functions don't delete files
 
-Asegúrate de ejecutar `runme.bat` como **Administrador**.
+Make sure to run `runme.bat` as **Administrator**.
 
-### PowerShell se cierra inmediatamente
+### PowerShell closes immediately
 
-Ejecuta desde CMD o PowerShell directamente:
+Run from CMD or PowerShell directly:
 ```cmd
 powershell -ExecutionPolicy Bypass -File "src\utilities.ps1"
 ```
 
 ---
 
-## 🤝 Contribuir
+## 🤝 Contributing
 
-1. Fork el repositorio
-2. Crea una rama (`git checkout -b feature/nueva-funcionalidad`)
-3. Commit tus cambios (`git commit -m 'Add nueva funcionalidad'`)
-4. Push a la rama (`git push origin feature/nueva-funcionalidad`)
-5. Abre un Pull Request
+1. Fork the repository
+2. Create a branch (`git checkout -b feature/new-feature`)
+3. Commit your changes (`git commit -m 'Add new feature'`)
+4. Push to the branch (`git push origin feature/new-feature`)
+5. Open a Pull Request
 
 ---
 
 <div align="center">
 
-**Desarrollado con ❤️ por [bracodev](https://github.com/bracodev/windows-scripts-utilities)**
+**Built with ❤️ by [bracodev](https://github.com/bracodev/windows-scripts-utilities)**
 
-*Windows Scripts Utilities - Mantén tu sistema limpio y optimizado*
+*Windows Scripts Utilities - Keep your system clean and optimized*
 
 </div>
