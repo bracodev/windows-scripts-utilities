@@ -1,10 +1,12 @@
 # ============================================================
-# WINDOWS SCRIPTS UTILITIES v2.2
+# WINDOWS SCRIPTS UTILITIES v1.1.0
 # Herramientas de mantenimiento y limpieza para Windows
 # ============================================================
 
-$ScriptVersion = "2.2"
+$ScriptVersion = "1.1.0"
 $ScriptAuthor = "bracodev"
+$Global:SimulationMode = $false
+$Global:VerboseOutput = $true
 $DirectorioLogs = "$env:USERPROFILE\Desktop\Logs_Limpieza"
 
 # Crear directorio de logs si no existe
@@ -96,7 +98,8 @@ function Get-FolderSize {
 function Remove-FolderSafe {
     param(
         [string]$Path,
-        [string]$Description
+        [string]$Description,
+        [switch]$SkipConfirmation
     )
     if (-not (Test-Path $Path)) {
         Write-Host "  ⚪ $Description: no encontrado" -ForegroundColor Gray
@@ -105,6 +108,21 @@ function Remove-FolderSafe {
     
     $sizeBefore = Get-FolderSize -Path $Path
     $itemCount = (Get-ChildItem -Path $Path -Recurse -ErrorAction SilentlyContinue).Count
+    
+    if ($Global:SimulationMode) {
+        if ($sizeBefore -gt 1024) {
+            $sizeDisplay = "$([math]::Round($sizeBefore/1024, 1)) GB"
+        } else {
+            $sizeDisplay = "$sizeBefore MB"
+        }
+        Write-Host "  🔍 [SIMULACION] $Description: $itemCount elementos ($sizeDisplay)" -ForegroundColor Yellow
+        return $sizeBefore
+    }
+    
+    if (-not $SkipConfirmation -and -not (Confirm-Action -Message "Eliminar $Description ($itemCount elementos, $sizeBefore MB)?" -Default "N")) {
+        Write-Host "  ℹ $Description: omitido por el usuario" -ForegroundColor Gray
+        return 0
+    }
     
     Remove-Item -Path "$Path\*" -Recurse -Force -ErrorAction SilentlyContinue
     
@@ -153,12 +171,19 @@ function Ejecutar-Limpieza-Temporales {
     $totalCleaned += Remove-FolderSafe -Path "$env:WINDIR\Prefetch" -Description "Prefetch"
     
     # Vaciar papelera
-    $shell = New-Object -ComObject Shell.Application
-    $recycleBin = $shell.Namespace(10)
-    $recycleBin.Items() | ForEach-Object { 
-        try { $recycleBin.InvokeVerb("delete") } catch { } 
+    if ($Global:SimulationMode) {
+        $shell = New-Object -ComObject Shell.Application
+        $recycleBin = $shell.Namespace(10)
+        $itemCount = $recycleBin.Items().Count
+        Write-Host "  🔍 [SIMULACION] Papelera: $itemCount elementos" -ForegroundColor Yellow
+    } else {
+        $shell = New-Object -ComObject Shell.Application
+        $recycleBin = $shell.Namespace(10)
+        $recycleBin.Items() | ForEach-Object { 
+            try { $recycleBin.InvokeVerb("delete") } catch { } 
+        }
+        Write-Host "  ✓ Papelera vaciada" -ForegroundColor Green
     }
-    Write-Host "  ✓ Papelera vaciada" -ForegroundColor Green
     
     Write-Host ""
     Write-Host "  ===============================================" -ForegroundColor Cyan
@@ -169,70 +194,106 @@ function Ejecutar-Limpieza-Temporales {
     Pause
 }
 
+function Close-Browsers {
+    param([string[]]$ProcessNames)
+    
+    $closedBrowsers = @()
+    
+    foreach ($processName in $ProcessNames) {
+        $processes = Get-Process -Name $processName -ErrorAction SilentlyContinue
+        if ($processes) {
+            $browserName = $processes[0].ProcessName
+            Write-Host "  🔄 Cerrando $browserName..." -ForegroundColor Yellow
+            $processes | Stop-Process -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Milliseconds 500
+            $closedBrowsers += $browserName
+        }
+    }
+    
+    return $closedBrowsers
+}
+
 function Limpiar-Navegadores {
     Write-Banner "LIMPIAR CACHE DE NAVEGADORES" "Yellow"
     
     if (-not (Assert-IsAdmin)) { return }
-    if (-not (Confirm-Action -Message "Limpiar cache de navegadores instalados?" -Default "N")) { 
-        Write-Host "  Operacion cancelada" -ForegroundColor Gray
-        return 
-    }
     
     Write-Host "Detectando navegadores instalados..." -ForegroundColor White
     Write-Host ""
     
     $browsers = @(
-        @{
-            Name = "Google Chrome"
-            Path = "$env:LOCALAPPDATA\Google\Chrome\User Data"
-            CachePaths = @("Default\Cache", "Default\Code Cache", "Default\GPUCache")
-        },
-        @{
-            Name = "Microsoft Edge"
-            Path = "$env:LOCALAPPDATA\Microsoft\Edge\User Data"
-            CachePaths = @("Default\Cache", "Default\Code Cache", "Default\GPUCache")
-        },
-        @{
-            Name = "Mozilla Firefox"
-            Path = "$env:APPDATA\Mozilla\Firefox\Profiles"
-            CachePaths = @("*", "cache2")
-        }
+        @{ Name = "Google Chrome"; ProcessName = "chrome"; Path = "$env:LOCALAPPDATA\Google\Chrome\User Data"; CachePaths = @("Default\Cache", "Default\Code Cache", "Default\GPUCache") },
+        @{ Name = "Microsoft Edge"; ProcessName = "msedge"; Path = "$env:LOCALAPPDATA\Microsoft\Edge\User Data"; CachePaths = @("Default\Cache", "Default\Code Cache", "Default\GPUCache") },
+        @{ Name = "Mozilla Firefox"; ProcessName = "firefox"; Path = "$env:APPDATA\Mozilla\Firefox\Profiles"; CachePaths = @("cache2") },
+        @{ Name = "Brave"; ProcessName = "brave"; Path = "$env:LOCALAPPDATA\BraveSoftware\Brave-Browser\User Data"; CachePaths = @("Default\Cache", "Default\Code Cache", "Default\GPUCache") },
+        @{ Name = "Opera"; ProcessName = "opera"; Path = "$env:APPDATA\Opera Software\Opera Stable"; CachePaths = @("Cache", "Code Cache", "GPUCache") }
     )
+    
+    # Detect installed browsers
+    $detectedBrowsers = @()
+    $processNamesToClose = @()
+    
+    foreach ($browser in $browsers) {
+        if (Test-Path $browser.Path) {
+            $detectedBrowsers += $browser
+            $processNamesToClose += $browser.ProcessName
+            Write-Host "  ✓ $($browser.Name) instalado" -ForegroundColor Green
+        }
+    }
+    
+    if ($detectedBrowsers.Count -eq 0) {
+        Write-Host "  ⚪ No se detectaron navegadores compatibles" -ForegroundColor Gray
+        Pause
+        return
+    }
+    
+    if (-not (Confirm-Action -Message "Limpiar cache de $($detectedBrowsers.Name -join ', ')?" -Default "N")) { 
+        Write-Host "  Operacion cancelada" -ForegroundColor Gray
+        return 
+    }
+    
+    # Close browsers before cleaning (only in production mode)
+    if (-not $Global:SimulationMode) {
+        $closedBrowsers = Close-Browsers -ProcessNames $processNamesToClose
+        if ($closedBrowsers.Count -gt 0) {
+            Write-Host "  Navegadores cerrados: $($closedBrowsers -join ', ')" -ForegroundColor Cyan
+        }
+    } else {
+        Write-Host "  ℹ Modo simulacion: no se cerraran navegadores" -ForegroundColor Yellow
+    }
     
     $totalCleaned = 0
     $cleanedBrowsers = @()
     
-    foreach ($browser in $browsers) {
-        if (Test-Path $browser.Path) {
-            Write-Host "  🌐 $($browser.Name) instalado" -ForegroundColor Cyan
-            
-            foreach ($cachePath in $browser.CachePaths) {
-                $fullPath = Join-Path $browser.Path $cachePath
-                if ($cachePath -eq "*") {
-                    # Firefox profile structure
-                    $profiles = Get-ChildItem -Path $browser.Path -Directory -ErrorAction SilentlyContinue
-                    foreach ($profile in $profiles) {
-                        $ffCache = Join-Path $profile.FullName "cache2"
-                        if (Test-Path $ffCache) {
-                            $totalCleaned += Remove-FolderSafe -Path $ffCache -Description "  $($browser.Name) cache2"
-                        }
+    foreach ($browser in $detectedBrowsers) {
+        Write-Host "  🌐 Limpiando $($browser.Name)..." -ForegroundColor Cyan
+        $cleanedBrowsers += $browser.Name
+        
+        foreach ($cachePath in $browser.CachePaths) {
+            if ($browser.Name -eq "Mozilla Firefox") {
+                # Firefox has multiple profiles
+                $profiles = Get-ChildItem -Path $browser.Path -Directory -ErrorAction SilentlyContinue
+                foreach ($profile in $profiles) {
+                    $ffCache = Join-Path $profile.FullName $cachePath
+                    if (Test-Path $ffCache) {
+                        $totalCleaned += Remove-FolderSafe -Path $ffCache -Description "  $($browser.Name) $cachePath"
                     }
-                } else {
-                    $totalCleaned += Remove-FolderSafe -Path $fullPath -Description "  $($browser.Name) $cachePath"
                 }
+            } else {
+                $fullPath = Join-Path $browser.Path $cachePath
+                $totalCleaned += Remove-FolderSafe -Path $fullPath -Description "  $($browser.Name) $cachePath"
             }
-            $cleanedBrowsers += $browser.Name
         }
-    }
-    
-    if ($cleanedBrowsers.Count -eq 0) {
-        Write-Host "  ⚪ No se detectaron navegadores compatibles" -ForegroundColor Gray
     }
     
     Write-Host ""
     Write-Host "  Navegadores limpiados: $($cleanedBrowsers -join ', ')" -ForegroundColor Green
     Write-Host "  ===============================================" -ForegroundColor Cyan
-    Write-Host "  TOTAL LIBERADO: $totalCleaned MB" -ForegroundColor Green
+    if ($totalCleaned -gt 1024) {
+        Write-Host "  TOTAL LIBERADO: $([math]::Round($totalCleaned/1024, 1)) GB" -ForegroundColor Green
+    } else {
+        Write-Host "  TOTAL LIBERADO: $totalCleaned MB" -ForegroundColor Green
+    }
     Write-Host "  ===============================================" -ForegroundColor Cyan
     
     Write-Log "Navegadores limpiados: $($cleanedBrowsers -join ', ')" "INFO"
@@ -301,16 +362,20 @@ function Limpiar-Otros-Elementos {
         $totalCleaned += Remove-FolderSafe -Path $minidumpPath -Description "Minidumps"
     }
     
-    # Logs antiguos (>30 dias)
+    # Logs antiguo de Windows Error Reporting
     $logsPath = "$env:LOCALAPPDATA\Microsoft\Windows\WER"
     if (Test-Path $logsPath) {
         $totalCleaned += Remove-FolderSafe -Path $logsPath -Description "Reportes de error"
     }
     
-    # Recent files
-    $recentPath = "$env:APPDATA\Microsoft\Windows\Recent"
-    if ($recentPath) {
-        Write-Host "  ℹ Archivos recientes no eliminados (usabilidad)" -ForegroundColor Gray
+    # Directo temporales de Windows Installer
+    $installerPath = "$env:WINDIR\Installer"
+    if (Test-Path $installerPath) {
+        # Only show info, don't delete - these are important
+        $installerSize = Get-FolderSize -Path $installerPath
+        if ($installerSize -gt 100) {
+            Write-Host "  ℹ Windows Installer: $installerSize MB (no se elimina)" -ForegroundColor Gray
+        }
     }
     
     Write-Host ""
@@ -468,13 +533,152 @@ function Optimizar-RAM {
     Pause
 }
 
+function Limpiar-WindowsUpdate {
+    Write-Banner "LIMPIAR WINDOWS UPDATE" "Yellow"
+    
+    if (-not (Assert-IsAdmin)) { return }
+    if (-not (Confirm-Action -Message "Limpiar cache de Windows Update? (Requiere reiniciar para completar)" -Default "N")) { 
+        Write-Host "  Operacion cancelada" -ForegroundColor Gray
+        return 
+    }
+    
+    Write-Host "Deteniendo servicios de Windows Update..." -ForegroundColor White
+    Write-Host ""
+    
+    # Stop Windows Update service
+    Stop-Service -Name wuauserv -Force -ErrorAction SilentlyContinue
+    Stop-Service -Name BITS -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 1
+    
+    $totalCleaned = 0
+    
+    # Clean SoftwareDistribution
+    $softDistPath = "$env:WINDIR\SoftwareDistribution\Download"
+    $totalCleaned += Remove-FolderSafe -Path $softDistPath -Description "Windows Update Download"
+    
+    # Clean CBS logs (optional, older logs)
+    $cbsPath = "$env:WINDIR\Logs\CBS"
+    if (Test-Path $cbsPath) {
+        $cbsSize = Get-FolderSize -Path $cbsPath
+        if ($cbsSize -gt 100) {
+            Write-Host "  ℹ CBS LOGS: $cbsSize MB (no se eliminan automatically)" -ForegroundColor Gray
+        }
+    }
+    
+    Write-Host ""
+    Write-Host "  ===============================================" -ForegroundColor Cyan
+    Write-Host "  TOTAL LIBERADO: $totalCleaned MB" -ForegroundColor Green
+    Write-Host "  ===============================================" -ForegroundColor Cyan
+    
+    Write-Host ""
+    Write-Host "  ⚠ IMPORTANTE: Reinicia el equipo para completar la limpieza" -ForegroundColor Yellow
+    Write-Host "   o ejecuta 'net start wuauserv' en CMD como admin" -ForegroundColor Gray
+    
+    Write-Log "Windows Update limpiado - $totalCleaned MB liberados" "INFO"
+    Pause
+}
+
+function Export-Logs {
+    Write-Banner "EXPORTAR LOGS" "Yellow"
+    
+    Write-Host "Buscando archivos de log..." -ForegroundColor White
+    Write-Host ""
+    
+    $logFiles = Get-ChildItem -Path $DirectorioLogs -Filter "limpieza_*.log" -ErrorAction SilentlyContinue | 
+        Sort-Object LastWriteTime -Descending
+    
+    if ($logFiles.Count -eq 0) {
+        Write-Host "  ⚪ No se encontraron archivos de log" -ForegroundColor Gray
+        Pause
+        return
+    }
+    
+    Write-Host "  Archivos disponibles:" -ForegroundColor Cyan
+    for ($i = 0; $i -lt $logFiles.Count -and $i -lt 10; $i++) {
+        $size = [math]::Round($logFiles[$i].Length / 1KB, 1)
+        Write-Host "  [$($i+1)] $($logFiles[$i].Name) ($size KB)"
+    }
+    
+    Write-Host ""
+    Write-Host "  Selecciona el numero de archivo a exportar (o 0 para todos): " -NoNewline
+    $selection = Read-Host
+    
+    if ($selection -eq "0") {
+        # Export all to CSV
+        $exportPath = Join-Path $DirectorioLogs "export_limpieza_$(Get-Date -Format 'yyyy-MM-dd_HH-mm-ss').csv"
+        $allEntries = @()
+        
+        foreach ($file in $logFiles) {
+            $content = Get-Content $file.FullName
+            foreach ($line in $content) {
+                if ($line -match '^\[(.+?)\] \[(.+?)\] (.+)$') {
+                    $allEntries += [PSCustomObject]@{
+                        Timestamp = $matches[1]
+                        Level = $matches[2]
+                        Message = $matches[3]
+                    }
+                }
+            }
+        }
+        
+        $allEntries | Export-Csv -Path $exportPath -NoTypeInformation -Encoding UTF8
+        Write-Host ""
+        Write-Host "  ✓ Exportado: $exportPath" -ForegroundColor Green
+        Write-Log "Logs exportados a CSV" "INFO"
+    } elseif ($selection -match '^\d+$' -and $selection -le $logFiles.Count) {
+        $selectedFile = $logFiles[$selection - 1]
+        $exportPath = $selectedFile.FullName -replace '\.log$', '.csv'
+        
+        $entries = @()
+        $content = Get-Content $selectedFile.FullName
+        foreach ($line in $content) {
+            if ($line -match '^\[(.+?)\] \[(.+?)\] (.+)$') {
+                $entries += [PSCustomObject]@{
+                    Timestamp = $matches[1]
+                    Level = $matches[2]
+                    Message = $matches[3]
+                }
+            }
+        }
+        
+        $entries | Export-Csv -Path $exportPath -NoTypeInformation -Encoding UTF8
+        Write-Host ""
+        Write-Host "  ✓ Exportado: $exportPath" -ForegroundColor Green
+    } else {
+        Write-Host "  ℹ Operacion cancelada" -ForegroundColor Gray
+    }
+    
+    Pause
+}
+
+function Toggle-SimulationMode {
+    $Global:SimulationMode = -not $Global:SimulationMode
+    
+    if ($Global:SimulationMode) {
+        Write-Banner "MODO SIMULACION ACTIVADO" "Yellow"
+        Write-Host "  Los archivos NO seran eliminados" -ForegroundColor Cyan
+        Write-Host "  Solo se mostrara lo que se eliminaria" -ForegroundColor Cyan
+        Write-Host ""
+        Write-Log "Modo simulacion activado" "INFO"
+    } else {
+        Write-Banner "MODO PRODUCCION ACTIVADO" "Green"
+        Write-Host "  Los archivos SERAN eliminados" -ForegroundColor Cyan
+        Write-Host "  Se pedira confirmacion antes de cada limpieza" -ForegroundColor Cyan
+        Write-Host ""
+        Write-Log "Modo produccion activado" "INFO"
+    }
+    
+    Start-Sleep -Seconds 2
+}
+
 # ============================================================
 # MENU PRINCIPAL
 # ============================================================
 function Mostrar-Menu {
     Clear-Host
+    $modeIndicator = if ($Global:SimulationMode) { "[SIMULACION]" } else { "" }
     Write-Host "==========================================================" -ForegroundColor Cyan
-    Write-Host "         WINDOWS SCRIPTS UTILITIES - v$ScriptVersion" -ForegroundColor Cyan
+    Write-Host "         WINDOWS SCRIPTS UTILITIES - v$ScriptVersion $modeIndicator" -ForegroundColor Cyan
     Write-Host "==========================================================" -ForegroundColor Cyan
     
     $isAdmin = Test-IsAdmin
@@ -488,11 +692,15 @@ function Mostrar-Menu {
     Write-Host "  1. 🌐  Limpiar Cache DNS"
     Write-Host "  2. 🧹  Limpieza Rapida (Temporales)"
     Write-Host "  3. 🔍  Limpieza Profunda"
-    Write-Host "  4. 🌐  Limpiar Navegadores (Chrome, Edge, Firefox)"
+    Write-Host "  4. 🌐  Limpiar Navegadores (Chrome, Edge, Firefox, Brave, Opera)"
     Write-Host "  5. 🗑️  Limpiar Otros Elementos de Windows"
     Write-Host "  6. 💾  Analizar Espacio en Disco"
     Write-Host "  7. 🔄  Renovar Direccion IP"
     Write-Host "  8. 🧠  Liberar Memoria RAM"
+    Write-Host "  9. 🔧  Limpiar Windows Update"
+    Write-Host ""
+    Write-Host "  S. 🔀  Cambiar Modo Simulacion $(if($Global:SimulationMode){'(ACTIVO)'})" -ForegroundColor $(if($Global:SimulationMode){'Yellow'}else{'Gray'})
+    Write-Host "  E. 📤  Exportar Logs"
     Write-Host ""
     Write-Host "  0. ❌  Salir" -ForegroundColor Red
     Write-Host "==========================================================" -ForegroundColor Cyan
@@ -517,6 +725,11 @@ do {
         "6" { Analizar-Disco }
         "7" { Renovar-IP }
         "8" { Optimizar-RAM }
+        "9" { Limpiar-WindowsUpdate }
+        "S" { Toggle-SimulationMode }
+        "E" { Export-Logs }
+        "s" { Toggle-SimulationMode }
+        "e" { Export-Logs }
         "0" { 
             Write-Host ""
             Write-Host "  ¡Gracias por usar Windows Scripts Utilities!" -ForegroundColor Green
