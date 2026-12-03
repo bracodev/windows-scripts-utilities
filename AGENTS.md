@@ -1,7 +1,7 @@
 # Windows Scripts Utilities
 
 ## Overview
-Windows maintenance utilities v1.0: DNS cache flush, temp files cleanup, browser cache cleaning, deep cleaning, disk analysis, IP renewal, RAM optimization.
+Windows maintenance utilities v1.1.0 (revised): DNS cache flush, temp files cleanup, browser cache cleaning (Chrome, Edge, Firefox, Brave, Opera), deep cleaning, disk analysis, IP renewal, RAM optimization, Windows Update cleanup, simulation mode, log export.
 
 ## Run Commands
 ```bash
@@ -14,16 +14,17 @@ powershell -ExecutionPolicy Bypass -File src\utilities.ps1
 
 ## Important Notes
 - **Windows only** - PowerShell/BAT files won't run on Linux/Mac
-- **Run as Administrator** - Required for options 2,3,4,5,7 (shows "[ADMINISTRADOR]" badge in menu)
+- **Run as Administrator** - Required for options 2,3,4,5,7,9 (shows "[ADMINISTRADOR]" badge in menu)
 - **ExecutionPolicy**: `runme.bat` uses `-ExecutionPolicy Bypass` automatically
 - **Logs**: Written to `C:\Users\[USER]\Desktop\Logs_Limpieza\limpieza_YYYY-MM-DD.log`
-- **Confirmation prompts**: Destructive actions (2,3,4,5,7,8) ask before execution
+- **Confirmation prompts**: Destructive actions (2,3,4,5,7,8,9) ask before execution
+- **Simulation Mode**: Press 'S' to preview what would be deleted without actually deleting
 
 ## Architecture
 - `src/runme.bat` → launches `src/utilities.ps1`
-- **All 8 menu options now wired** (was broken in v2.1)
-- Auto-detection of installed browsers (Chrome, Edge, Firefox)
-- Shows space freed in MB for cleanup operations
+- Simulation mode globally available (`$Global:SimulationMode`)
+- Auto-detection of installed browsers (Chrome, Edge, Firefox, Brave, Opera)
+- Shows space freed in MB/GB for cleanup operations
 - Shows memory before/after for RAM optimization
 
 ## Key Functions
@@ -37,6 +38,16 @@ powershell -ExecutionPolicy Bypass -File src\utilities.ps1
 | 6 | Analizar-Disco | No | No |
 | 7 | Renovar-IP | Yes | Yes |
 | 8 | Optimizar-RAM | No | Yes |
+| 9 | Limpiar-WindowsUpdate | Yes | Yes |
+| S | Modo-Simulacion | No | No |
+| E | Exportar-Logs | No | No |
+
+## New Features in v1.1.0
+- **Simulation Mode**: Preview what will be deleted before deleting
+- **Additional Browsers**: Brave and Opera support added
+- **Windows Update Cleanup**: Option 9 clears Windows Update cache
+- **Log Export**: Export logs to CSV format
+- **Automatic Browser Close**: Closes browsers before cleaning cache
 
 ## Key Constraints
 - PowerShell 5.1+ required
